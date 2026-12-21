@@ -12,12 +12,7 @@ Run this from the folder where you saved the script.
 python3 confui-sfx.py --demo
 ```
 
-On Windows, use `py -3` in place of `python3`. Keep the terminal open. It prints a fresh password for each app.
-
-| Open | Sign in with |
-| --- | --- |
-| [ConfUI](http://127.0.0.1:13924/) | The editor password printed in the terminal |
-| [Copyparty](http://127.0.0.1:13923/?h) | Username `demo` and the separate Copyparty password |
+On Windows, use `py -3` in place of `python3`. Keep the terminal open. Sign in to both [ConfUI](http://127.0.0.1:13924/) and [Copyparty](http://127.0.0.1:13923/?h) with username `demo` and the same temporary password printed in the terminal.
 
 1. In ConfUI, click **+ add account**. Choose a username and password, select `@family`, review the permissions and save.
 2. On Linux and macOS the demo reloads automatically. On Windows, sign in as `demo` and click **reload cfg** in Copyparty.
@@ -28,20 +23,51 @@ On Windows, use `py -3` in place of `python3`. Keep the terminal open. It prints
 
 ## Edit your existing config
 
-Make a backup first. Run ConfUI on the machine that holds your Copyparty v2 config. Replace the example path with the file your server actually uses.
+Make a backup first. Run ConfUI on the machine that holds your Copyparty v2 config. Replace the example path with your server's actual config file and `alice` with an existing account name.
 
 ```sh
-python3 confui-sfx.py -c /path/to/copyparty.conf
+python3 confui-sfx.py -c /path/to/copyparty.conf --admin alice
 ```
 
-If your current directory contains `copyparty.conf`, you can just run `python3 confui-sfx.py`. A missing file produces an error. ConfUI never creates a replacement config in this mode.
+If your current directory contains `copyparty.conf`, you can run `python3 confui-sfx.py --admin alice`. A missing file produces an error. ConfUI never creates a replacement config in this mode.
 
-1. Open [ConfUI](http://127.0.0.1:3924/) on the same machine. Use the editor password printed in the terminal. This login is separate from your Copyparty accounts.
+1. Open [ConfUI](http://127.0.0.1:3924/) on the same machine. Sign in with the Copyparty account you listed with `--admin`.
 2. Check the config path at the top. Click an account to see its effective permissions. Use **edit** to change its password, group membership or direct access to individual volumes.
 3. Save, then use **reload cfg** in Copyparty or restart your server as usual. Active sessions and transfers are left alone. Handle active sessions separately for urgent access changes.
 4. Stop ConfUI with Ctrl+C. The saved edits remain in the config. Your normal Copyparty startup command stays the same.
 
 The editor listens on `127.0.0.1`. Keep the config outside shared folders. ConfUI stores editor logins and the activity list in memory. The browser remembers the selected theme. The script unpacks its libraries into a private temporary directory and removes it on normal exit.
+
+## Admin sign-in and recovery
+
+To reuse existing Copyparty credentials, replace `alice` and `recovery` with exact account names from your config. Omit the second `--admin` if you only want one admin. Keep these flags in the command that starts ConfUI after a reboot.
+
+```sh
+python3 confui-sfx.py -c /path/to/copyparty.conf --admin alice --admin recovery
+```
+
+Both admins have full editor access. ConfUI always asks for a username and password in this mode, even if Copyparty normally asks for just a password. It reads the account credentials from the config and saves no extra login database. Copyparty can be offline. Volume permissions such as `a` and `A` never grant ConfUI access on their own.
+
+- If the config uses password hashes and omits `ah-salt`, add `--ah-salt-file /path/to/ah-salt.txt` with the server's existing salt. Argon2 hashes also require `argon2-cffi`.
+- Sign in as the backup admin once before relying on remote access. Test the backup in a separate browser profile and store its password separately. The backup can reset a primary account defined in the main config. Accounts in included files remain read-only.
+- Name changes and deletion are disabled for designated admins. Remove the corresponding `--admin` option and restart ConfUI before renaming or deleting that account.
+- A password change ends that account's ConfUI sessions on their next request. Reload Copyparty separately to apply the saved password there. ConfUI sessions last up to one hour and end on restart. The account passwords stay the same.
+- Startup skips unavailable admins with a warning. If none are usable, ConfUI stops. It never silently falls back to an unrelated login.
+- Without `--admin`, ConfUI prints a temporary editor password on each start. Alternatively, use `--password-file` for a fixed, separate editor password. Choose one login method per instance.
+
+## Private HTTPS access without SSH
+
+Use a dedicated HTTPS hostname on your private network or VPN. Configure the reverse proxy on the same machine as ConfUI, then add its exact origin to the command. Replace the example hostname, account names and path.
+
+```sh
+python3 confui-sfx.py -c /path/to/copyparty.conf --admin alice --admin recovery --public-url https://confui.example.net
+```
+
+ConfUI still listens on `127.0.0.1:3924`. The flag allows the specified HTTPS origin. It does not create a proxy, issue certificates or open a network port. A VPN alone cannot reach the loopback address. Use an HTTPS endpoint on the server that forwards to it.
+
+1. Restrict access to trusted devices. Use a separate hostname from Copyparty's shared files. Serve ConfUI at the root path.
+2. Forward requests to `http://127.0.0.1:3924` and preserve the original `Host`, `Origin` and `Authorization` headers. For example, an existing private [Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) site can use `reverse_proxy 127.0.0.1:3924`. ConfUI checks the browser origin on proxied submissions and ignores forwarded identity headers.
+3. Start ConfUI independently of your SSH session, for example with your service manager. Test both logins from another device after a restart. If both the network route and SSH fail, you will need independent access such as the hosting provider's console.
 
 ## Groups
 
@@ -63,7 +89,7 @@ ConfUI edits membership. Define the group's volume rules in your config. A new g
 - For a hashed config without an explicit `ah-salt`, pass `--ah-salt-file /path/to/ah-salt.txt` with the running server's existing Copyparty salt to set passwords. ConfUI never generates a replacement salt for your config. **Argon2 is optional.** Creating or resetting an Argon2 password needs the platform-specific `argon2-cffi` package available to the Python running ConfUI. Viewing accounts and changing permissions works without it.
 - Use local password accounts with settings in the config. CLI overrides are invisible to the editor. Identity providers, IP login, `chpw`, partial-section includes, variable substitutions in credentials, and templates other than the simple `${u}` form are unsupported. The preview evaluates access rules. Filesystem restrictions, volume flags and live sessions can affect actual access.
 - The editor accepts names up to 63 characters using letters, numbers, underscores, dots, hyphens and `@`. Start with a letter, number or underscore. Account passwords must be nonempty, printable and at most 64 UTF-8 bytes, with no leading or trailing spaces. Use **generate** for a long random password.
-- Use `--port 4924` to choose another editor port, or `--server-port` to override the local control-panel link. `--password-file` can supply a separate editor login password of at least 12 characters from a private file. Without it, each run generates a fresh password.
+- Use `--port 4924` to choose another editor port, or `--server-port` to override the local control-panel link. `--password-file` can supply a separate editor login password of at least 12 characters from a private file. Use it without `--admin`.
 - Use the selector beside ⚙️ to switch between all ten built-in themes. The standalone script includes Copyparty's original stylesheets. The initial selection uses the saved browser preference or the config's `theme` setting. The URL option `?theme=4` selects vice.
 
 ## Development

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" id="ht_brw" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>accounts - copyparty</title>
+  <link rel="icon" href="/static/favicon.svg">
+  <script src="/static/theme.js"></script>
+  <link rel="stylesheet" href="/.cpr/w/ui.css">
+  <link rel="stylesheet" href="/.cpr/w/browser.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body class="signed-out">
+  {% set server = scheme ~ "://127.0.0.1:" ~ server_port ~ "/?h" %}
+  <div id="srv_info"><span>copyparty</span> &nbsp; confui</div>
+  <div id="acc_info" hidden><span>admin</span><button id="blogout" type="button">log out</button></div>
+  <nav id="ops" aria-label="Account tools">
+    <a href="#accounts" id="opa_x" title="Close panel" aria-label="Close panel">--</a>
+    <a href="#search" id="opa_srch" title="Search accounts" aria-label="Search accounts">🔎</a>
+    <a href="#editor" id="opa_add" title="Add account" aria-label="Add account">📝</a>
+    <a href="#accounts" data-page="accounts" title="Accounts" aria-label="Accounts">👤</a>
+    <a href="#groups" data-page="groups" title="Groups" aria-label="Groups">👥</a>
+    <a href="#config" data-page="config" title="Config and volumes" aria-label="Config and volumes">📂</a>
+    <a href="#activity" data-page="activity" title="Activity" aria-label="Activity">📜</a>
+    <span class="opview act"><label for="themes" title="Theme">⚙️</label><select id="themes" aria-label="Theme"></select></span>
+  </nav>
+
+  <main>
+    <div id="filters" class="opview opbox act" hidden>
+      <label for="search">🔎</label><input type="text" id="search" autocomplete="off" placeholder="username" aria-label="Search accounts">
+      <select id="groupFilter" aria-label="Filter by group"></select>
+      <button class="link" id="clear" type="button">clear</button>
+    </div>
+
+    <section id="editor" class="opview opbox act" aria-labelledby="editTitle" hidden>
+      <form id="editForm" method="post">
+        <h3 id="editTitle"></h3>
+        <div><label for="username">username</label>
+          <input id="username" type="text" required autocomplete="off" maxlength="63" spellcheck="false">
+        </div>
+        <div><label for="password">password</label>
+          <input id="password" class="txtbox" type="password" autocomplete="new-password" maxlength="64" aria-describedby="passwordHint">
+          <button type="button" data-reveal="password" class="link" aria-label="Show password">show</button>
+          <button type="button" id="generate" class="link">generate</button>
+          <button type="button" id="copy" class="link">copy</button>
+        </div>
+        <p id="passwordHint"></p>
+        <p id="passwordMode"></p>
+        <h3>groups</h3>
+        <div id="memberships"></div>
+        <div><input type="text" id="groupName" maxlength="63" autocomplete="off" placeholder="new group name" aria-label="New group name">
+          <button type="button" class="link" id="newGroup">+ add group</button></div>
+        <p>A volume rule like <code>rw: @family</code> lets everyone in <code>family</code> read and upload files there. <code>@acct</code> includes all signed-in users.</p>
+        <div id="permissions">
+          <h3>direct volume permissions</h3>
+          <p>Check the permissions to grant directly. Group and public rules still apply.</p>
+          <details>
+            <summary>permission key</summary>
+            <p>r read · w write · m move · d delete · g download · G view own file keys · h serve HTML · a admin · . dotfiles</p>
+          </details>
+          <div id="grants"></div>
+        </div>
+        <h3>volume permissions after saving</h3>
+        <div id="preview" aria-live="polite"></div>
+        <p class="error" role="alert"></p>
+        <input type="submit" id="save" value="create account">
+        <button type="button" class="link cancel">cancel</button>
+      </form>
+    </section>
+
+    <section id="remove" class="opview opbox act" aria-labelledby="removeTitle" hidden>
+      <form id="removeForm" method="post">
+        <h3 id="removeTitle">delete account?</h3>
+        <p>Remove <strong id="deleteName"></strong> and their group and volume entries from the config? Files and active sessions are left alone.</p>
+        <p role="alert" class="error"></p>
+        <input type="submit" value="delete account">
+        <button type="button" class="link cancel">cancel</button>
+      </form>
+    </section>
+
+    <h1 id="path">{% if proxied %}confui{% else %}<a href="{{ server }}" id="entree" title="control-panel">🌲</a><i></i><a href="{{ server }}">copyparty</a>{% endif %}<i></i><a id="title" href="#accounts">admin</a></h1>
+    <form id="loginForm" class="opview opbox act" method="post" hidden>
+      {% if named_login %}
+      <div><label for="loginName">username</label>
+        <input id="loginName" class="txtbox" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      {% endif %}
+      <div><label for="secret">{{ 'password' if named_login else 'admin password' }}</label>
+        <input id="secret" class="txtbox" type="password" name="password" autocomplete="current-password" required>
+        <button type="button" data-reveal="secret" class="link" aria-label="Show password">show</button>
+      </div>
+      <input type="submit" value="log in">
+      {% if named_login %}
+      <p>Use a Copyparty account authorized for ConfUI.</p>
+      {% else %}
+      <p>Use the password from the ConfUI terminal or your admin password file.</p>
+      {% endif %}
+      <p role="alert" class="error"></p>
+    </form>
+    <div id="wrap" hidden>
+      <div id="pageError" role="alert" class="error"></div>
+      <div id="pro" class="logue">
+        <div id="fileInfo"></div>
+        <button class="link" id="add">+ add account</button>
+        <button class="link" id="refresh">refresh</button>
+        <span id="result"></span>
+      </div>
+      <table id="files" aria-labelledby="title">
+        <thead><tr></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="details" class="logue" hidden></div>
+      <h2 id="wfp">{% if not proxied %}<a href="{{ server }}" id="goh">control-panel</a>{% endif %}<span><a href="#accounts" data-page="accounts">accounts</a> <a href="#groups" data-page="groups">groups</a> <a href="#config" data-page="config">config</a> <a href="#activity" data-page="activity">activity</a></span></h2>
+    </div>
+  </main>
+  <div id="toast" class="ok" role="status"></div>
+  <noscript>Enable JavaScript to manage Copyparty accounts.</noscript>
+</body>
+</html>

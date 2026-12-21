@@ -1,0 +1,231 @@
+/* ui.css and browser.css provide the themes and the standard browser controls. */
+[hidden], .signed-out #ops a, .error:empty {
+  display: none !important;
+}
+#ht_brw #ops {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: none;
+  height: auto;
+}
+#ops .opview {
+  margin: 0 0 0 auto;
+}
+html:not(.e) #ops a {
+  padding-block: .07em;
+}
+html.e #ops .opview {
+  margin: 0 auto 0 0;
+}
+html.b #ops {
+  margin-top: 1.7em;
+}
+html.b #srv_info {
+  display: block;
+}
+html.e #srv_info, html.e #acc_info {
+  top: .5em;
+  height: auto;
+  color: var(--fg);
+}
+html.e #ops {
+  margin-top: 1.7em;
+}
+html.e #acc_info {
+  left: auto;
+  right: 1em;
+}
+html.e #acc_info span, html.e #blogout {
+  color: var(--a);
+}
+html.e #loginForm {
+  margin-top: 0;
+}
+button.link {
+  cursor: pointer;
+  font: inherit;
+  text-shadow: inherit;
+  color: var(--a);
+  background: none;
+  border: 0;
+  padding: .2em;
+}
+button.link:hover {
+  color: var(--a-hil);
+  background: var(--a-h-bg);
+  text-decoration: underline;
+}
+#blogout {
+  cursor: pointer;
+}
+/* Match browser.css's special treatment of links on the yellow background. */
+html.cy #wrap .link:not(:hover), html.cy #wfp a:not(:hover), html.cy #blogout:not(:hover) {
+  color: var(--a-h-bg);
+}
+html .opbox {
+  box-sizing: border-box;
+  max-width: min(44em, 100%);
+  overflow-wrap: anywhere;
+}
+.opbox p, #preview, #memberships {
+  margin: .5em .7em;
+}
+.opbox p {
+  font-size: .9em;
+}
+.opbox input, .opbox select {
+  box-sizing: border-box;
+  max-width: calc(100% - 1em);
+}
+.opbox input[type=password] {
+  color: var(--fg);
+  background: var(--txt-bg);
+  border: 0;
+  border-bottom: 1px solid var(--a);
+  border-radius: .2em;
+  box-shadow: 0 0 2px var(--txt-sh);
+  padding: .2em .3em;
+}
+#editForm > div > label, #loginForm > div > label {
+  display: inline-block;
+  width: 5em;
+  margin-left: .7em;
+}
+#loginForm > div > label {
+  width: 7em;
+}
+#password, #username, #loginName, #secret {
+  width: 19em;
+}
+#memberships span {
+  display: inline-block;
+  margin-right: .6em;
+}
+#memberships label {
+  cursor: pointer;
+}
+.error {
+  color: var(--err-fg);
+  background: var(--err-bg);
+  padding: .4em;
+}
+#pro {
+  margin-bottom: 1.25em;
+}
+#result {
+  margin-left: .5em;
+  font-size: .9em;
+}
+#files td, #details {
+  overflow-wrap: anywhere;
+}
+#files tbody tr td:last-child {
+  white-space: normal;
+}
+#files thead th {
+  cursor: default;
+}
+#files th button {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+#files td .link {
+  display: block;
+  width: 100%;
+  margin: -.2em 0;
+}
+#files td .name {
+  text-align: left;
+}
+#files tr.sel button {
+  color: inherit;
+}
+#details {
+  margin: 1em 0;
+}
+#details p {
+  margin: .4em 0;
+}
+#wfp a {
+  display: inline-block;
+}
+@media (max-width: 40em) {
+  #ht_brw #ops, html:not(.e) #wrap {
+    margin-left: .4em;
+    margin-right: .4em;
+  }
+  html #ops a {
+    font-size: 1.2em;
+  }
+  html.e #ops .opview, #ops .opview {
+    margin: 0;
+  }
+  #result {
+    display: block;
+    margin: .35em .2em;
+  }
+  html #path {
+    font-size: 1.12em;
+  }
+  #files {
+    font-size: .9em;
+  }
+  #files tbody td:nth-child(3), #files tbody tr td:last-child {
+    white-space: normal;
+    padding-right: .3em;
+  }
+  html #files tbody tr td {
+    padding: .35em .25em;
+  }
+  #wfp {
+    font-size: 1.1em;
+  }
+}
+#fileInfo {
+  margin: 0 0 .7em .15em;
+  overflow-wrap: anywhere;
+}
+.rule {
+  display: block;
+  font: inherit;
+}
+#grants {
+  margin: .7em;
+}
+#permissions details {
+  margin: .5em .7em;
+}
+#permissions summary {
+  color: var(--a);
+  cursor: pointer;
+}
+.grant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: .3em 0;
+  border-bottom: 1px solid var(--bg-u5);
+}
+.grant code {
+  flex: 1 1 9em;
+}
+.grant label {
+  cursor: pointer;
+  white-space: nowrap;
+  padding-right: .5em;
+}
+.grant input {
+  vertical-align: middle;
+  margin: .25em;
+}
+@media (max-width: 42em) {
+  .grant code {
+    flex-basis: 100%;
+    margin-bottom: .4em;
+  }
+}
