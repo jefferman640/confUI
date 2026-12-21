@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "copyparty-confui"
+version = "0.1.0"
+description = "Local web interface for Copyparty accounts"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["copyparty>=1.20.29,<1.21", "Flask>=3.1,<4", "waitress>=3.0.2,<4"]
+
+[project.optional-dependencies]
+argon2 = ["argon2-cffi"]
+
+[project.scripts]
+confui = "confui.__main__:main"
+
+[tool.setuptools]
+packages = ["confui"]
+
+[tool.setuptools.package-data]
+confui = ["static/*", "templates/*.html"]
