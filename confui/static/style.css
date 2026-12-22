@@ -1,231 +1,395 @@
-/* ui.css and browser.css provide the themes and the standard browser controls. */
-[hidden], .signed-out #ops a, .error:empty {
+/* Copyparty's ui.css and browser.css supply the type, palettes and controls. */
+:root { --gutter: 1.5rem; }
+[hidden], .signed-out #ops a, .error:empty, p.hint:empty, #bottomPager:empty {
   display: none !important;
 }
-#ht_brw #ops {
+html body { margin: 0; }
+header, .flex, #ht_brw .opview.flex, .actions, #ht_brw #ops, .identity, .groupLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.flex { gap: .4em .7em; }
+header {
+  gap: .2em 1em;
+  justify-content: space-between;
+  margin: .2em var(--gutter);
+  min-height: 1.25em;
+}
+#ht_brw header #srv_info, #ht_brw header #acc_info {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  position: static;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#ht_brw header #acc_info { margin-left: auto; }
+#ht_brw #blogout { flex-shrink: 0; white-space: nowrap; }
+#ht_brw #ops {
+  height: auto;
   max-width: none;
-  height: auto;
+  margin: 0 var(--gutter);
+  gap: .15em .35em;
+  padding: .28em .45em;
+  flex-direction: row;
 }
-#ops .opview {
+#ht_brw #ops a, #ht_brw #ops > a.act, #ht_brw #ops > a:not(:first-child).act {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1em;
+  padding: .38em .65em;
+  gap: .35em;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  margin: 0;
+}
+#ops a span { font-size: 1.23em; }
+#ht_brw #ops .opview {
   margin: 0 0 0 auto;
+  font-size: .9em;
 }
-html:not(.e) #ops a {
-  padding-block: .07em;
+#ht_brw #ops #themes { margin: 0; }
+#ht_brw #path { margin-top: .8em; }
+#ht_brw.e #path {
+  width: auto;
+  margin: .5em var(--gutter) 0;
+  gap: .2em;
 }
-html.e #ops .opview {
-  margin: 0 auto 0 0;
+#ht_brw #path #entree { margin-left: -.45em; }
+#ht_brw.e #path #entree { margin-left: 0; }
+#work {
+  margin: 1.3em var(--gutter) 3em;
+  max-width: 74em;
+  overflow-wrap: anywhere;
 }
-html.b #ops {
-  margin-top: 1.7em;
+#ht_brw #wrap {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  transform: none;
 }
-html.b #srv_info {
-  display: block;
+#fileInfo {
+  font-size: .9em;
+  line-height: 1.6;
+  margin-bottom: 1.15em;
 }
-html.e #srv_info, html.e #acc_info {
-  top: .5em;
-  height: auto;
-  color: var(--fg);
-}
-html.e #ops {
-  margin-top: 1.7em;
-}
-html.e #acc_info {
-  left: auto;
-  right: 1em;
-}
-html.e #acc_info span, html.e #blogout {
-  color: var(--a);
-}
-html.e #loginForm {
-  margin-top: 0;
-}
-button.link {
+#fileInfo code { background: var(--bg-u3); padding: .1em .3em; border-radius: .2em; }
+button.link, #blogout {
   cursor: pointer;
   font: inherit;
   text-shadow: inherit;
   color: var(--a);
   background: none;
   border: 0;
-  padding: .2em;
+  padding: .28em .25em;
 }
-button.link:hover {
+button.link:hover, #blogout:hover {
   color: var(--a-hil);
   background: var(--a-h-bg);
   text-decoration: underline;
 }
-#blogout {
+button.btn, input.btn {
+  font: inherit;
   cursor: pointer;
+  top: auto;
+  margin: 0;
+  padding: .4em .8em;
+  border: 0;
 }
-/* Match browser.css's special treatment of links on the yellow background. */
-html.cy #wrap .link:not(:hover), html.cy #wfp a:not(:hover), html.cy #blogout:not(:hover) {
-  color: var(--a-h-bg);
+html:not(.e) .btn.primary {
+  color: var(--btn-1-fg);
+  background: var(--btn-1-bg);
+  box-shadow: var(--btn-1-bs);
+  border-bottom: var(--btn-1-bb);
+  text-shadow: none;
 }
-html .opbox {
-  box-sizing: border-box;
-  max-width: min(44em, 100%);
-  overflow-wrap: anywhere;
+html:not(.e) .btn.primary:enabled:hover {
+  background: var(--btn-1h-bg);
+  color: var(--btn-1h-fg);
 }
-.opbox p, #preview, #memberships {
-  margin: .5em .7em;
+#ht_brw .btn.danger, .error {
+  color: var(--err-fg);
+  background: var(--err-bg);
 }
-.opbox p {
-  font-size: .9em;
-}
-.opbox input, .opbox select {
-  box-sizing: border-box;
-  max-width: calc(100% - 1em);
-}
-.opbox input[type=password] {
+.error { padding: .55em; overflow-wrap: anywhere; }
+#pageError { margin-bottom: 1em; }
+#ht_brw :disabled { cursor: default; opacity: .6; }
+#ht_brw :focus-visible { outline: 2px solid currentColor !important; outline-offset: 2px; }
+#ht_brw #files button:focus-visible { outline-offset: -1px; }
+#ht_brw :is(input, select, button) { box-sizing: border-box; max-width: 100%; }
+#ht_brw .opview :is(input, select), #sort { font: inherit; margin: 0; }
+#ht_brw .opview :is(input[type=text], input[type=password], input[type=search]), #sort {
+  padding: .35em .5em;
   color: var(--fg);
   background: var(--txt-bg);
   border: 0;
   border-bottom: 1px solid var(--a);
   border-radius: .2em;
   box-shadow: 0 0 2px var(--txt-sh);
-  padding: .2em .3em;
 }
-#editForm > div > label, #loginForm > div > label {
-  display: inline-block;
-  width: 5em;
-  margin-left: .7em;
-}
-#loginForm > div > label {
-  width: 7em;
-}
-#password, #username, #loginName, #secret {
-  width: 19em;
-}
-#memberships span {
-  display: inline-block;
-  margin-right: .6em;
-}
-#memberships label {
-  cursor: pointer;
-}
-.error {
-  color: var(--err-fg);
-  background: var(--err-bg);
-  padding: .4em;
-}
-#pro {
-  margin-bottom: 1.25em;
-}
-#result {
-  margin-left: .5em;
-  font-size: .9em;
-}
-#files td, #details {
+#ht_brw input::placeholder { color: var(--fg-weak); opacity: .89; }
+#ht_brw input:read-only:not([type=submit]) { border-color: var(--bg-u5); }
+#ht_brw .opview input[type=checkbox] { margin-right: .4em; vertical-align: middle; }
+#ht_brw .opview input[type=checkbox]:enabled { cursor: pointer; }
+#ht_brw .opbox {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1em 1.25em;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
-#files tbody tr td:last-child {
-  white-space: normal;
-}
-#files thead th {
-  cursor: default;
-}
-#files th button {
-  font: inherit;
-  color: inherit;
-  text-shadow: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-#files td .link {
-  display: block;
-  width: 100%;
-  margin: -.2em 0;
-}
-#files td .name {
-  text-align: left;
-}
-#files tr.sel button {
-  color: inherit;
-}
-#details {
-  margin: 1em 0;
-}
-#details p {
-  margin: .4em 0;
-}
-#wfp a {
-  display: inline-block;
-}
-@media (max-width: 40em) {
-  #ht_brw #ops, html:not(.e) #wrap {
-    margin-left: .4em;
-    margin-right: .4em;
-  }
-  html #ops a {
-    font-size: 1.2em;
-  }
-  html.e #ops .opview, #ops .opview {
-    margin: 0;
-  }
-  #result {
-    display: block;
-    margin: .35em .2em;
-  }
-  html #path {
-    font-size: 1.12em;
-  }
-  #files {
-    font-size: .9em;
-  }
-  #files tbody td:nth-child(3), #files tbody tr td:last-child {
-    white-space: normal;
-    padding-right: .3em;
-  }
-  html #files tbody tr td {
-    padding: .35em .25em;
-  }
-  #wfp {
-    font-size: 1.1em;
-  }
-}
-#fileInfo {
-  margin: 0 0 .7em .15em;
-  overflow-wrap: anywhere;
-}
-.rule {
-  display: block;
-  font: inherit;
-}
-#grants {
-  margin: .7em;
-}
-#permissions details {
-  margin: .5em .7em;
-}
-#permissions summary {
-  color: var(--a);
-  cursor: pointer;
-}
-.grant {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  padding: .3em 0;
+#ht_brw .opbox h2 { font-size: 1.28em; margin: 0 0 .65em; }
+#ht_brw .opbox h3 {
+  margin: 1.2em 0 .35em;
+  padding-bottom: .28em;
+  font-size: 1.06em;
   border-bottom: 1px solid var(--bg-u5);
 }
-.grant code {
-  flex: 1 1 9em;
+.opbox p { margin: .4em 0; line-height: 1.4; }
+.hint, #pageHint, #editStatus, small {
+  color: var(--fg-weak);
+  font-size: .88em;
 }
-.grant label {
+#ht_brw #loginForm {
+  width: 28em;
+  max-width: calc(100% - var(--gutter) * 2);
+  margin: 1.4em 0 0 var(--gutter);
+}
+#loginForm > label, #identity label {
+  display: block;
+  margin: .7em 0 .3em;
+  font-weight: bold;
+}
+#loginName, #secret, #username, #password { width: 19em; min-width: 0; }
+#loginForm .flex { flex-wrap: nowrap; }
+#ht_brw #loginForm input[type=submit] { margin-top: 1em; }
+#ht_brw #filters { margin: 0; }
+#search { width: 19em; }
+#groupFilter { max-width: 16em; }
+#directoryInfo { margin: .9em 0 .8em; min-height: 1.5em; }
+#result { font-weight: bold; }
+#sort { display: none; }
+#pager, #bottomPager { margin-left: auto; }
+#bottomPager { text-align: right; }
+#ht_brw #files {
+  width: 100%;
+  table-layout: fixed;
+  top: 0;
+  line-height: 1.3;
+}
+#ht_brw #files thead th {
+  z-index: 2;
+  text-align: left;
+  cursor: default;
+  padding: .35em .65em;
+  font-weight: normal;
+}
+#files thead .link { color: inherit; padding: .2em 0; }
+#files thead .link:hover { color: var(--a-hil); }
+#ht_brw #files th:nth-child(3) { width: 5.2em; text-align: right; }
+#ht_brw #files[data-page=groups] th:nth-child(4) { width: 5.2em; text-align: right; }
+#ht_brw #files[data-page=activity] th:nth-child(3) { width: 5em; text-align: left; }
+#ht_brw #files[data-page=activity] th:first-child { width: 12em; }
+#ht_brw #files:not([data-page=activity]) th:first-child { width: 27%; }
+#ht_brw #files:not([data-page=activity]) th:last-child { width: 9em; text-align: center; }
+#ht_brw #files tbody tr td {
+  text-align: left;
+  padding: .33em .65em;
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#ht_brw #files:not([data-page=activity]) tr.item td:nth-child(3),
+#ht_brw #files[data-page=groups] tr.item td:nth-child(4) { text-align: right; }
+#ht_brw #files tbody .expanded, #ht_brw #files tbody .empty {
+  color: var(--fg);
+  width: auto;
+  text-align: left;
+  padding: 1em;
+}
+#ht_brw #files tbody .expanded {
+  background: var(--bg-u2);
+  box-shadow: inset .25em 0 var(--a-b);
+  padding: .8em 1.3em;
+}
+#files td button { text-align: left; overflow-wrap: anywhere; }
+#files .identity, #files .groupLinks, #files .actions { gap: 0 .4em; }
+#files .actions { justify-content: center; }
+#files .name { display: flex; gap: .45em; align-items: baseline; }
+#files .name:before { content: '▸'; font-size: .86em; }
+#files .name[aria-expanded=true]:before { content: '▾'; }
+#files .groupLinks .link:not(:hover), #files .members:not(:hover) { color: var(--tab-alt); }
+#ht_brw #files tr.sel :is(button, small):not(:hover) { color: inherit; background: none; }
+#ht_brw #files tr.sel .identity small { color: inherit; }
+#files .expanded p { margin: .35em 0; }
+#ht_brw #files tbody .expanded .accessList { width: auto; max-width: 62em; }
+#editor { width: 100%; }
+.editColumns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.7em; }
+#previewPane {
+  align-self: start;
+  position: sticky;
+  top: 1em;
+  max-height: calc(100vh - 8em);
+  overflow-y: auto;
+  padding: 0 .75em 0 1.5em;
+  border-left: 1px solid var(--bg-u5);
+  scroll-margin-top: 1em;
+}
+#ht_brw #previewPane h3 { margin-top: 0; }
+#previewInfo { margin: .5em 0; }
+#memberships, .rights { display: flex; align-items: center; flex-wrap: wrap; gap: .15em .9em; }
+#memberships { max-height: 13em; overflow: auto; padding: .2em; }
+#memberships label, .rights label {
+  padding: .28em .1em;
   cursor: pointer;
-  white-space: nowrap;
-  padding-right: .5em;
+  overflow-wrap: anywhere;
 }
-.grant input {
-  vertical-align: middle;
-  margin: .25em;
+#memberships label:has(:checked), .rights label:has(:checked) { color: var(--chk-fg); }
+#memberFilters, #volumeFilter, #addMembership { margin: .5em 0; }
+#groupName { width: 13em; }
+#memberSearch, #volumeSearch { width: 15em; }
+.grant, .accessRow, .impactRow { border-bottom: 1px solid var(--bg-u5); padding: .5em 0; }
+.grant { position: relative; }
+.grantHead { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) minmax(10em, 14em) 6.5em; gap: .55em; }
+.grantHead code { overflow-wrap: anywhere; }
+#ht_brw .grantHead select { width: 100%; font-size: .9em; }
+.grant.modified .grantHead code { color: var(--a); }
+.grantHead .link { font-size: .88em; }
+summary { color: var(--a); cursor: pointer; }
+summary:hover { text-decoration: underline; }
+.rights { margin: .55em 0 .25em; }
+.rights label { flex: 1 0 8.6em; }
+.rights code { color: var(--fg-weak); }
+.accessRow summary { line-height: 1.5; color: var(--fg); }
+.accessRow summary code { color: var(--a); }
+.accessRow small { display: block; padding-left: 1.25em; }
+.accessRow .difference { color: var(--tab-alt); }
+.accessRow p { margin-left: 1.25em; font-size: .9em; }
+.accessRow[open] summary { margin-bottom: .4em; }
+#saveBar {
+  z-index: 3;
+  position: sticky;
+  bottom: 0;
+  margin: 1.25em -1.25em -1em;
+  padding: .7em 1.25em;
+  background: var(--bg-u2);
+  border-top: 1px solid var(--bg-u5);
 }
-@media (max-width: 42em) {
-  .grant code {
-    flex-basis: 100%;
-    margin-bottom: .4em;
+#saveBar .error { max-height: 25vh; overflow: auto; }
+#saveControls { gap: .3em .8em; }
+#jumpPreview { display: none; }
+#editForm :is(input, select, button, summary) { scroll-margin-bottom: 8em; }
+/* Preserve the high-contrast link palette and the two phi95 window frames. */
+html.cz #ops a.act { color: var(--bg); text-shadow: none; }
+html.cy #ops a.act, html.cy #wrap .link:not(:hover), html.cy #blogout:not(:hover),
+html.cy #wrap :is(small, #pageHint), html.cy #fileInfo, html.cy #fileInfo .hint,
+#ht_brw.cy #path a:not(:hover) { color: var(--a-h-bg); text-shadow: none; }
+html.cy #fileInfo code { color: var(--fg); }
+#ht_brw.cy #files tbody tr.sel td { color: var(--a-h-bg); }
+#ht_brw.cy #files .expanded { background: var(--bg-u2); color: var(--fg); }
+#ht_brw.cy #files .expanded :is(small, summary, summary code, button.link) { color: var(--fg); }
+html.cy #editor .difference, html.cy #editor .modified code { color: var(--btn-fg); }
+html.cy #editor button.link, html.cy #loginForm button.link { text-decoration: underline; }
+html.e #acc_info span, html.e #blogout, html.e #srv_info { color: var(--fg); }
+html.e #ops a.act { font-weight: bold; text-decoration: underline; }
+html.e #saveBar { background: var(--bg); box-shadow: var(--shadow-outset); }
+html.e #ops .opview label { color: var(--white) !important; }
+#ht_brw.dy .opbox, html.dy #saveBar { border-color: currentColor; }
+@media (max-width: 62em) {
+  :root { --gutter: .8rem; }
+  .editColumns { gap: 1em; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  #previewPane { padding-left: .9em; }
+  .grantHead { grid-template-columns: minmax(0, 1fr) minmax(8em, 11em) 6.3em; }
+}
+@media (max-width: 52em) {
+  .editColumns { display: block; }
+  #previewPane { position: static; padding: 1em 0 0; max-height: none; border: none; }
+  #jumpPreview { display: inline-block; }
+  #ht_brw #ops :is(a, a.act), #ht_brw #ops > a:not(:first-child).act { padding: .45em .35em; }
+  #ht_brw #ops a span { display: none; }
+  #ht_brw #files:not([data-page=activity]) th:last-child { width: 7.7em; }
+}
+@media (max-width: 44em) {
+  :root { --gutter: .6rem; }
+  #ht_brw #path { font-size: 1.13em; }
+  #ht_brw #ops { justify-content: space-between; gap: .35em .1em; padding: .3em; }
+  #ht_brw #ops a, #ht_brw #ops a.act, #ht_brw #ops > a:not(:first-child).act {
+    flex: auto;
+    font-size: .94em;
+    padding: .55em .25em;
   }
+  #ht_brw #ops .opview { margin: .15em 0 0 auto; }
+  #ht_brw #ops #themes { font-size: 1rem; }
+  #work { margin-top: 1em; }
+  #filters { gap: .4em .6em; }
+  #filters #search { order: 3; flex: 1 0 100%; width: 100%; }
+  #filters #groupFilter { order: 4; flex: 1; min-width: 7em; }
+  #refresh { margin-left: auto; }
+  #clear { order: 5; }
+  #directoryInfo { gap: .45em; }
+  #pageHint { order: 2; flex-basis: 100%; }
+  #sort { display: inline-block; width: 9em; margin-left: auto; }
+  #pager { order: 3; }
+  #ht_brw #files { display: block; }
+  #files thead { display: none; }
+  #files tbody { display: block; }
+  #files tr.item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(6.7em, max-content);
+    align-items: stretch;
+    border-bottom: 1px solid var(--bg-u5);
+  }
+  #ht_brw #files tbody tr.item td:nth-child(n) {
+    width: auto;
+    text-align: left;
+    box-shadow: none;
+    padding: .3em .5em;
+    border-radius: 0;
+    font: inherit;
+    min-width: 0;
+  }
+  #files tr.item td:nth-child(2) { grid-column: 1; }
+  #ht_brw #files[data-page=activity] tr.item { grid-template-columns: minmax(0, 1fr) auto; }
+  #ht_brw #files[data-page=activity] tr.item td:first-child { grid-column: 1 / -1; }
+  #ht_brw #files[data-page=activity] tr.item td:nth-child(3) { grid-column: 2; }
+  #ht_brw #files tbody tr.item td:nth-child(3),
+  #ht_brw #files[data-page=groups] tbody tr.item td:nth-child(4) {
+    grid-column: 2;
+    text-align: right;
+  }
+  #files tr.item td:nth-child(3):after, #files[data-page=groups] tr.item td:nth-child(4):after {
+    content: ' ' attr(data-label);
+    font-size: .85em;
+  }
+  #files[data-page=activity] tr.item td:nth-child(3):after { content: ''; }
+  #files tr.item td:last-child { grid-row: 1; grid-column: 2; }
+  #files tr.item .actions { justify-content: flex-end; }
+  #files[data-page=volumes] tr.item td:last-child { text-align: right; }
+  #files[data-page=activity] tr.item td:last-child { grid-row: auto; grid-column: 1 / -1; }
+  #files[data-page=groups] tr.item td:nth-child(2) { grid-row: 2 / 4; }
+  #files tr.details, #ht_brw #files tbody tr .expanded, #ht_brw #files tbody tr .empty {
+    display: block;
+    width: auto;
+    box-sizing: border-box;
+    text-align: left;
+  }
+  #ht_brw .opbox { padding: .8em; }
+  #saveBar { margin: 1em -.8em -.8em; padding: .55em .8em; }
+  #saveControls { gap: .1em .5em; }
+  #editStatus { font-size: .82em; }
+  #ht_brw :is(#username, #password, #loginName, #secret) { flex: 1 1 14em; width: 100%; }
+  #credential .flex { gap: .15em; }
+  #credential .actions { gap: .4em; }
+  .grantHead { grid-template-columns: minmax(0, 1fr) 6.3em; }
+  .grantHead code { grid-column: span 2; }
+  #ht_brw .grantHead select { font-size: 1rem; }
+  .rights { gap: .3em; }
+  .rights label { flex: 1 0 8em; padding: .4em 0; }
+  .actions .link, #memberships label { padding-block: .5em; }
+  #ht_brw #toast { max-width: calc(100% - 4em); }
 }

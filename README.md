@@ -1,6 +1,6 @@
 # ConfUI for Copyparty
 
-Manage [Copyparty](https://github.com/9001/copyparty) accounts, groups and volume permissions in a local web interface. ConfUI reads your existing `copyparty.conf` and writes the changes you save directly to it. You can close or remove ConfUI at any time. Copyparty keeps using the same config.
+Manage [Copyparty](https://github.com/9001/copyparty) accounts, groups and volume permissions in a local web interface. ConfUI reads your existing `copyparty.conf` and writes the changes you save directly to it. You can close or remove ConfUI at any time. Copyparty keeps using the same config, with no extra service, plugin or startup hook.
 
 **All you need is Python 3.10+ and [confui-sfx.py](confui-sfx.py).** Download the raw file and run it offline. The script bundles the Python libraries, Copyparty's permission parser and all ten original themes. No pip or virtual environment is needed for normal use.
 
@@ -38,6 +38,29 @@ If your current directory contains `copyparty.conf`, you can run `python3 confui
 
 The editor listens on `127.0.0.1`. Keep the config outside shared folders. ConfUI stores editor logins and the activity list in memory. The browser remembers the selected theme. The script unpacks its libraries into a private temporary directory and removes it on normal exit.
 
+## Find an account and check access
+
+- **Accounts** lists usernames, groups and the number of accessible volumes. Search by username or group, select a group to filter the list, or use the column headings to sort. Search covers every page. Press `/` to focus search and Escape to close details or cancel an edit.
+- Select a username to open its access details directly below the row. Open a volume to see the matching rules and permission letters. **Public** includes guests. **@acct** includes everyone who signs in. **Direct** means a rule names that account.
+- **Edit** lets you change a password, choose groups and set direct permissions. Pick a preset or use **customize** for individual permissions. **Manage files** grants read, upload, move and delete. Granting volume admin still requires a separate choice.
+- Check **access after saving** before you save. On phones, tap **review access** to jump to it. Choosing **no direct grant** removes the account's explicit grant. Group and public rules can still give access, and exclusions can block it.
+- **Volumes** shows the folder paths, rules and selected server settings. **Activity** shows up to 100 saves in the current ConfUI run. Restarting the editor clears that list.
+
+## Give several people the same permissions
+
+1. Open **groups** and choose **+ add group**. Enter a name such as `family` without the `@`, then select members.
+2. Choose **read + upload** for an existing volume such as `/photos`. The corresponding Copyparty rule is `rw: @family`.
+3. Review the accounts whose access changes. You can search long previews. Save once to write the membership and rule changes together.
+4. To add someone later, edit the account and select `@family`, or edit the group to update several members together.
+
+A new group grants nothing until a rule refers to it. Removing a group's final member can leave a rule with no matching group. Add another member first, remove the rule, or delete the group deliberately. ConfUI blocks group deletion if removing an exclusion could widen access or a read-only reference would be left behind.
+
+## When a save needs attention
+
+Use **refresh** to reread the config. ConfUI checks the actual file contents, includes and any separate salt before saving. If a different writer changed a file, your draft stays visible. Use **reload from disk** when ready to discard the draft, then reapply the change to the current version.
+
+If the connection drops during a save, the file may already have been updated. Reload and check the affected entry before editing it again. Unsaved drafts stay in the open form and are lost on sign-out, session expiry or closing the tab. ConfUI never stores drafts in a separate database.
+
 ## Admin sign-in and recovery
 
 To reuse existing Copyparty credentials, replace `alice` and `recovery` with exact account names from your config. Omit the second `--admin` if you only want one admin. Keep these flags in the command that starts ConfUI after a reboot.
@@ -69,12 +92,6 @@ ConfUI still listens on `127.0.0.1:3924`. The flag allows the specified HTTPS or
 2. Forward requests to `http://127.0.0.1:3924` and preserve the original `Host`, `Origin` and `Authorization` headers. For example, an existing private [Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) site can use `reverse_proxy 127.0.0.1:3924`. ConfUI checks the browser origin on proxied submissions and ignores forwarded identity headers.
 3. Start ConfUI independently of your SSH session, for example with your service manager. Test both logins from another device after a restart. If both the network route and SSH fail, you will need independent access such as the hosting provider's console.
 
-## Groups
-
-Groups let you give several accounts the same permissions. For example, add the group `family` while editing an account, then select it for other family members. A rule such as `rw: @family` under a volume's `accs:` lets members read and upload files there. The built-in `@acct` group includes everyone who signs in.
-
-ConfUI edits membership. Define the group's volume rules in your config. A new group grants nothing until a rule refers to it. Check the permission preview to see what an account can access through all its groups, public rules and direct permissions.
-
 ## What gets edited
 
 - ConfUI patches entries in `[accounts]`, `[groups]` and the relevant volume `accs:` lists. It preserves unrelated settings, flags, comments, line endings and formatting. It creates missing account and group sections in the selected file when needed.
@@ -90,7 +107,7 @@ ConfUI edits membership. Define the group's volume rules in your config. A new g
 - Use local password accounts with settings in the config. CLI overrides are invisible to the editor. Identity providers, IP login, `chpw`, partial-section includes, variable substitutions in credentials, and templates other than the simple `${u}` form are unsupported. The preview evaluates access rules. Filesystem restrictions, volume flags and live sessions can affect actual access.
 - The editor accepts names up to 63 characters using letters, numbers, underscores, dots, hyphens and `@`. Start with a letter, number or underscore. Account passwords must be nonempty, printable and at most 64 UTF-8 bytes, with no leading or trailing spaces. Use **generate** for a long random password.
 - Use `--port 4924` to choose another editor port, or `--server-port` to override the local control-panel link. `--password-file` can supply a separate editor login password of at least 12 characters from a private file. Use it without `--admin`.
-- Use the selector beside ⚙️ to switch between all ten built-in themes. The standalone script includes Copyparty's original stylesheets. The initial selection uses the saved browser preference or the config's `theme` setting. The URL option `?theme=4` selects vice.
+- Use the **theme** selector to switch between all ten built-in themes. The standalone script includes Copyparty's original stylesheets. The initial selection uses the saved browser preference or the config's `theme` setting. The URL option `?theme=4` selects vice.
 
 ## Development
 
@@ -109,6 +126,18 @@ python3 -m unittest discover -s confui/tests -v
 ```
 
 Tests use disposable configs and local ports. The [upstream example](confui/tests/fixtures/example.conf) is a parser test fixture. Use `--demo` to try the editor with a running server.
+
+### Optional browser and performance checks
+
+The editor itself only needs the portable Python file. For browser tests, install Playwright and its Chromium or Firefox browser in a development environment. Both tests start the standalone script on a temporary loopback port and use a disposable config.
+
+```sh
+node confui/tests/browser.cjs
+node confui/tests/browser.cjs --firefox
+python3 -I -S confui/tests/benchmark.py
+```
+
+The benchmark measures median time inside the bundled API handlers, including parsing and validation when needed. It uses generated accounts, groups and volumes. It excludes network latency, browser rendering and password hashing. Pass a path to another trusted `confui-sfx.py` to compare builds on the same machine.
 
 ## Credits and licenses
 

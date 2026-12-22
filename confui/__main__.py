@@ -33,18 +33,18 @@ def main():
         "--ah-salt-file", type=Path, help="existing Copyparty ah-salt.txt if using an implicit salt"
     )
     args = parser.parse_args()
-    if args.demo:
-        if (
-            args.path
-            or args.config
-            or args.password_file
-            or args.ah_salt_file
-            or args.admin
-            or args.public_url is not None
-        ):
-            parser.error("--demo is local and uses its own temporary config and demo account.")
-        # Copyparty reads this at import time, even when -c is supplied.
-        os.environ.pop("PRTY_CONFIG", None)
+    if args.demo and (
+        args.path
+        or args.config
+        or args.password_file
+        or args.ah_salt_file
+        or args.admin
+        or args.public_url is not None
+    ):
+        parser.error("--demo is local and uses its own temporary config and demo account.")
+    # Only the explicitly selected file belongs to this process. Copyparty
+    # otherwise appends the environment's config before our scratch file.
+    os.environ.pop("PRTY_CONFIG", None)
     if args.port is None:
         args.port = 13924 if args.demo else 3924
 

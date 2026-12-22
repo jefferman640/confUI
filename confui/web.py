@@ -93,9 +93,10 @@ def create_app(store, password, port, public_url=None):
 
     @app.after_request
     def protect(response):
+        asset = request.endpoint in ("static", "asset") and response.status_code in (200, 304)
         response.headers.update(
             {
-                "Cache-Control": "no-store",
+                "Cache-Control": "private, no-cache" if asset else "no-store",
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "no-referrer",
                 "Cross-Origin-Resource-Policy": "same-origin",
@@ -120,6 +121,10 @@ def create_app(store, password, port, public_url=None):
             error="Check file permissions, paths and UTF-8 encoding. Refresh before retrying."
         ), 500
 
+    @app.errorhandler(413)
+    def too_large(exc):
+        return jsonify(error="This edit exceeds 64 KiB. Make a smaller change."), 413
+
     @app.get("/")
     def index():
         theme = str(store.server.settings.get("theme", 0))
@@ -139,7 +144,9 @@ def create_app(store, password, port, public_url=None):
     def asset(filename):
         if filename not in ASSETS:
             abort(404)
-        return Response(browser_asset(filename), mimetype=ASSETS[filename])
+        response = Response(browser_asset(filename), mimetype=ASSETS[filename])
+        response.add_etag()
+        return response.make_conditional(request)
 
     @app.post("/api/login")
     def login():
@@ -185,7 +192,12 @@ def create_app(store, password, port, public_url=None):
     @app.post("/api/accounts")
     def change():
         store.change(request.json, g.login)
-        if g.login and request.json.get("original") == g.login[0] and request.json.get("password"):
+        if (
+            g.login
+            and request.json.get("kind") != "group"
+            and request.json.get("original") == g.login[0]
+            and request.json.get("password")
+        ):
             with lock:
                 sessions.pop(request.headers["Authorization"], None)
             return jsonify(signInAgain=True)
@@ -193,6 +205,7 @@ def create_app(store, password, port, public_url=None):
 
     @app.post("/api/preview")
     def preview():
-        return jsonify(access=store.preview(request.json, g.login))
+        result = store.preview(request.json, g.login)
+        return jsonify(impact=result) if request.json.get("kind") == "group" else jsonify(access=result)
 
     return app

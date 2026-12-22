@@ -2,8 +2,11 @@
 
 import re
 import tempfile
+import threading
 from argparse import Namespace
+from copy import copy, deepcopy
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from copyparty import __main__ as cp
@@ -31,6 +34,17 @@ def name_ok(value):
     return value
 
 
+def password_issue(settings):
+    alg = settings.get("ah-alg", "none").split(",")[0]
+    if alg == "none":
+        return ""
+    if not settings.get("ah-salt"):
+        return "Supply the server's existing ah-salt.txt with --ah-salt-file to set passwords."
+    if alg == "argon2" and not HAVE_ARGON2:
+        return "Setting Argon2 passwords requires argon2-cffi in the Python running ConfUI."
+    return ""
+
+
 def password_hash(settings, user, password):
     check(
         isinstance(password, str)
@@ -48,12 +62,8 @@ def password_hash(settings, user, password):
             not (password.startswith("+") and len(password) == 33), "Choose a password unlike a stored hash."
         )
         return password
-    check(
-        settings.get("ah-salt"),
-        "Supply the server's existing ah-salt.txt with --ah-salt-file to set passwords.",
-    )
-    if settings["ah-alg"].split(",")[0] == "argon2" and not HAVE_ARGON2:
-        raise Problem("Setting Argon2 passwords requires argon2-cffi in the Python running ConfUI.")
+    issue = password_issue(settings)
+    check(not issue, issue)
     value = f"{user}:{password}" if settings.get("usernames") else password
     return hash_credential(settings, value)
 
@@ -62,9 +72,11 @@ def hash_credential(settings, value):
     # A new instance avoids retaining the plaintext in PWHash's login cache.
     check(0 < len(value) <= 255, "Invalid credential length.")
     try:
-        return PWHash(Namespace(ah_alg=settings["ah-alg"], ah_salt=settings["ah-salt"])).hash(value)
-    except (ValueError, ImportError, AttributeError, OverflowError) as exc:
+        stored = PWHash(Namespace(ah_alg=settings["ah-alg"], ah_salt=settings["ah-salt"])).hash(value)
+    except (ValueError, ImportError, AttributeError, OverflowError, RuntimeError) as exc:
         raise Problem("Check Copyparty password hashing settings and dependencies.") from exc
+    check(re.fullmatch(r"\+[A-Za-z0-9_-]{32}", stored), "Check the Copyparty password hashing settings.")
+    return stored
 
 
 @dataclass
@@ -97,6 +109,13 @@ class Accounts:
     def memberships(self, user):
         return sorted(g for g in self.groups if user in self.groups[g])
 
+    def by_user(self):
+        result = {}
+        for group in sorted(self.groups):
+            for user in self.groups[group]:
+                result.setdefault(user, []).append(group)
+        return result
+
 
 def config_line(raw):
     return raw.replace("\t", " ").split("  #")[0].strip()
@@ -111,14 +130,20 @@ class Volume:
     access_lines: list = field(default_factory=list)
     insert_after: int | None = None
     has_accs: bool = False
+    direct: dict = field(default_factory=dict)
+    targets: list = field(default_factory=list)
+
+    def add_rule(self, line):
+        flags, members = line.split(":")
+        names = tuple(v.strip() for v in members.split(",")) if members.strip() else ("*",)
+        self.rules.append(line)
+        self.targets.append((flags, names))
+        for name in names:
+            combined = self.direct.get(name, "") + flags.replace("A", "rwmda.")
+            self.direct[name] = "".join(dict.fromkeys(combined))
 
     def grants(self, name):
-        flags = ""
-        for rule in self.rules:
-            perm, members = rule.split(":", 1)
-            if name in [v.strip() for v in members.split(",")]:
-                flags += perm.replace("A", "rwmda.")
-        return "".join(dict.fromkeys(flags))
+        return self.direct.get(name, "")
 
 
 class Server:
@@ -132,6 +157,7 @@ class Server:
         self.volumes = {}
         self.references = {}
         self.files = {}
+        self.has_includes = False
         self.account_lines = {}
         self.group_lines = {}
         self.insert_after = {}
@@ -163,6 +189,7 @@ class Server:
             if not line or line.startswith("#"):
                 continue
             if line.startswith("% "):
+                self.has_includes = True
                 target = line[1:].strip()
                 check("$" not in target, "Use literal paths for configuration includes.")
                 included = (path.parent / target).resolve(strict=True)
@@ -226,7 +253,7 @@ class Server:
                     volume.insert_after = i
                 elif subsection == "accs:":
                     check(re.fullmatch(r"[rwmdgGhaA.]+:[^:]*", line), "Invalid volume access rule.")
-                    volume.rules.append(line)
+                    volume.add_rule(line)
                     if main:
                         volume.access_lines.append(i)
                     volume.insert_after = i
@@ -237,8 +264,8 @@ class Server:
             else:
                 raise Problem("Expected a v2 section header. Includes must contain complete sections.")
 
-    def inspect(self):
-        """Evaluate only access rules in scratch folders. Never run config hooks or touch shares."""
+    def identities(self):
+        """Validate all references, including those outside the edited file."""
         managed = self.accounts
         users = {**self.external.users, **managed.users}
         check(
@@ -256,14 +283,46 @@ class Server:
                 and ref not in users
                 and not (ref.startswith("@") and ref[1:] in groups)
             ):
-                raise Problem(
-                    f"{ref} is still used by {', '.join(sorted(volumes))}. Update the main config first."
+                hint = (
+                    "Keep a member or remove the group rule first."
+                    if ref.startswith("@")
+                    else "Check references in the included files."
                 )
+                raise Problem(f"{ref} is still used by {', '.join(sorted(volumes))}. {hint}")
         check(
             len(set(users.values())) == len(users) or self.settings.get("usernames"),
             "Password-only login requires a unique password for every account.",
         )
 
+        return users, groups
+
+    def access_for(self, name):
+        """Preview a single account. Saves always validate the full set of users."""
+        users, groups = self.identities()
+        check(name in users, "Unknown account.")
+        # A shared rule on a home template can grant access to *other* users'
+        # folders. In this case the complete set of expansions is required.
+        templates = [v for v in self.volumes.values() if "${u}" in v.path]
+        if any(set(v.direct) - {"${u}"} for v in templates):
+            return self._access(users, groups, only=name)[name]
+        # Also use the full parser when expanding a template could shadow another
+        # mount. This catches conflicts introduced by an account rename.
+        if templates:
+            paths = {v.path for v in self.volumes.values() if "${u}" not in v.path}
+            for volume in templates:
+                for user in users:
+                    path = volume.path.replace("${u}", user)
+                    check(path not in paths, f"The template would create a duplicate volume at {path}.")
+                    paths.add(path)
+        member_of = {group: {name} for group, members in groups.items() if name in members}
+        keep = {name, "*", "@acct", "${u}"} | {"@" + group for group in member_of}
+        return self._access([name], member_of, keep=keep)[name]
+
+    def _access(self, users, groups, only=None, keep=None):
+        """Evaluate access rules in scratch folders. Never run hooks or touch shares."""
+        access = {u: {} for u in ([only] if only else users)}
+        if not self.volumes:
+            return access
         with tempfile.TemporaryDirectory() as tmp:
             # Use fake credentials here. Validation never needs the original password or salt.
             auth = Accounts({u: f"u{i}" for i, u in enumerate(users)}, groups)
@@ -272,36 +331,72 @@ class Server:
                 folder = Path(tmp) / str(i)
                 folder.mkdir()
                 source = folder / "${u}" if "${u}" in volume else folder
-                lines.extend([f"[{volume}]", str(source), "accs:", *info.rules])
+                lines.extend([f"[{volume}]", str(source), "accs:"])
+                if keep is None:
+                    lines.extend(info.rules)
+                else:
+                    # Keep applicable exclusions, group names and public rules
+                    # intact. An empty rule would be a public grant, so omit it.
+                    for flags, targets in info.targets:
+                        names = [t for t in targets if t.removeprefix("-") in keep]
+                        if names:
+                            lines.append(flags + ": " + ", ".join(names))
             path = Path(tmp) / "check.conf"
             path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             try:
-                access = {u: {} for u in users}
-                if self.volumes:
-                    vfs = check_access(path).vfs
-                    for u in users:
-                        for target in vfs.all_vols:
-                            access[u]["/" + target] = vfs.get_perms(target, u)
+                vfs = check_access(path).vfs
+                for target, volume in vfs.all_vols.items():
+                    a = volume.axs
+                    granted = a.uread.union(
+                        a.uwrite, a.umove, a.udel, a.uget, a.upget, a.uhtml, a.uadmin, a.udot
+                    )
+                    for user in granted:
+                        if user in access:
+                            flags = vfs.get_perms(target, user)
+                            if flags:
+                                access[user]["/" + target] = flags
             except (Exception, SystemExit) as exc:
                 raise Problem(
                     "Copyparty rejected these accounts or volume rules. Check the server config."
                 ) from exc
 
+        return access
+
+    def inspect(self):
+        users, groups = self.identities()
+        access = self._access(users, groups)
+        managed = self.accounts
+        editable_groups = managed.by_user()
+        fixed_groups = self.external.by_user()
+        grants = {}
+        for volume in self.volumes.values():
+            if volume.editable:
+                for target, flags in volume.direct.items():
+                    grants.setdefault(target, {})[volume.path] = flags
         rows = []
         for u in sorted(users, key=str.casefold):
             rows.append(
                 {
                     "name": u,
                     "managed": u in managed.users,
-                    "groups": managed.memberships(u),
-                    "fixed": self.external.memberships(u),
-                    "access": {v: p for v, p in access[u].items() if p},
-                    "grants": {url: v.grants(u) for url, v in self.volumes.items() if v.editable},
+                    "groups": editable_groups.get(u, []),
+                    "fixed": fixed_groups.get(u, []),
+                    "access": access[u],
+                    "grants": grants.get(u, {}),
                 }
             )
         return {
             "accounts": rows,
             "groups": sorted(groups),
+            "groupInfo": [
+                {
+                    "name": g,
+                    "managed": g in managed.groups,
+                    "included": g in self.external.groups,
+                    "grants": grants.get("@" + g, {}),
+                }
+                for g in sorted(groups)
+            ],
             "volumes": list(self.volumes),
             "mounts": [
                 {"path": v.path, "source": v.source, "rules": v.rules, "editable": v.editable}
@@ -310,18 +405,48 @@ class Server:
         }
 
 
+class RuleChecker(AuthSrv):
+    def _map_volume_idp(self, src, dst, mount, daxs, mflags, un_gns):
+        # Copyparty tries the same literal path once for every user and group.
+        # Its empty-user case maps that path once. Only templates need the full
+        # expansion. Memberships still reach Copyparty's rule evaluator unchanged.
+        if "$" not in src and "$" not in dst:
+            un_gns = {}
+        return super()._map_volume_idp(src, dst, mount, daxs, mflags, un_gns)
+
+
+_parser_lock = threading.Lock()
+
+
+@lru_cache(maxsize=1)
+def _parser_defaults():
+    # Parsing hundreds of CLI options also creates default salts. Do that once
+    # in an isolated directory, before giving the parser any configuration.
+    with tempfile.TemporaryDirectory() as scratch:
+        original = cp.E.cfg
+        try:
+            cp.E.cfg = scratch
+            args = cp.run_argparse(["cp", "--no-ses", "--casechk=n"], cp.RiceFormatter, 0, 100)
+        finally:
+            cp.E.cfg = original
+        args.c = []  # Ignore the environment-derived PRTY_CONFIG default.
+        paths = [k for k, value in vars(args).items() if isinstance(value, str) and scratch in value]
+        return args, scratch, paths
+
+
 def check_access(path):
-    # Copyparty 1.20's parser creates default salts. Keep these in the scratch
-    # directory, even when ConfUI runs as the same user as the file server.
-    original = cp.E.cfg
-    try:
-        cp.E.cfg = str(path.parent)
-        args = cp.run_argparse(["cp", "-c", str(path), "--no-ses", "--casechk=n"], cp.RiceFormatter, 0, 100)
-    finally:
-        cp.E.cfg = original
-    args.E = cp.E
+    # AuthSrv mutates its arguments. Never share the active Namespace, credentials,
+    # paths or permission state across requests.
+    with _parser_lock:
+        defaults, scratch, paths = _parser_defaults()
+    args = deepcopy(defaults)
+    args.E = copy(cp.E)
+    args.E.cfg = str(path.parent)
+    for key in paths:
+        setattr(args, key, getattr(args, key).replace(scratch, args.E.cfg))
+    args.c = [str(path)]
     args.shenvexp = cp.expand_osenv_c
     args.du_iwho = args.ver_iwho = 0
     args.shr1 = args.vname = ""
     args.mte = args.mth = args.exp_lg = args.exp_md = {}
-    return AuthSrv(args, None)
+    return RuleChecker(args, None)

@@ -161,6 +161,37 @@ class Standalone(unittest.TestCase):
                 client.request("PUT", "/shared/message.txt", b"demo", headers={"PW": "sam:test"})
                 response = client.getresponse()
                 self.assertEqual(response.status, 201, response.read()[:300])
+
+            def wait_for_access(write):
+                # Read the running file server's own directory listing, not
+                # ConfUI's computed preview. Reloading happens asynchronously.
+                for _ in range(100):
+                    with closing(HTTPConnection("127.0.0.1", port, timeout=10)) as client:
+                        client.request("GET", "/shared/?ls", headers={"PW": "sam:test"})
+                        response = client.getresponse()
+                        listing = json.loads(response.read())
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(listing["acct"], "sam")
+                        if ("write" in listing["perms"]) == write:
+                            self.assertIn("read", listing["perms"])
+                            return
+                    time.sleep(0.05)
+                self.fail("Copyparty did not pick up the changed group rule")
+
+            change = {
+                "kind": "group",
+                "action": "edit",
+                "original": "family",
+                "members": ["demo", "sam"],
+                "revision": saved["revision"],
+                "grants": {"/shared": ""},
+            }
+            self.assertEqual(request("/api/preview", change, token)["impact"]["count"], 1)
+            changed = request("/api/accounts", change, token)
+            wait_for_access(False)
+            change.update(revision=changed["revision"], grants={"/shared": "w"})
+            request("/api/accounts", change, token)
+            wait_for_access(True)
             self.assertEqual((folder.parents[1] / "shared" / "message.txt").read_bytes(), b"demo")
         self.assertEqual(existing.read_bytes(), before)
         self.assertFalse(folder.exists())
